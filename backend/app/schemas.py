@@ -1,6 +1,6 @@
 """Pydantic v2 request/response schemas."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -15,6 +15,7 @@ from pydantic import (
     PlainSerializer,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 from app.models import EventCategory, UserRole
@@ -89,7 +90,10 @@ EventCode = Annotated[
 EventText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
-class EventCreate(BaseModel):
+class EventDetails(BaseModel):
+    """Fields an admin can edit. Seats are not among them: they change through bookings
+    and the add-seats endpoint, so an edit can never overwrite concurrently booked seats."""
+
     # forbid: unknown fields (such as "id") are rejected, never silently ignored.
     model_config = ConfigDict(extra="forbid")
 
@@ -99,7 +103,38 @@ class EventCreate(BaseModel):
     category: EventCategory
     starts_at: AwareDatetime  # a timezone is required; naive datetimes are ambiguous
     ticket_price: TicketPrice
+
+
+class EventCreate(EventDetails):
     seats_available: SeatCount
+
+
+class EventUpdate(EventDetails):
+    """PUT replaces every editable field, so all of them are required."""
+
+
+# Query-string prices arrive as text, so unlike TicketPrice this accepts numeric strings.
+SearchPrice = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
+
+
+class EventSearchFilters(BaseModel):
+    """Query parameters of GET /api/events/search. Every filter is optional."""
+
+    name: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=200)] = None
+    venue: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=200)] = None
+    category: EventCategory | None = None
+    date_from: date | None = None  # whole days, UTC, both ends included
+    date_to: date | None = None
+    min_price: SearchPrice | None = None
+    max_price: SearchPrice | None = None
+
+    @model_validator(mode="after")
+    def ranges_must_not_be_reversed(self):
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("date_from must not be after date_to")
+        if self.min_price is not None and self.max_price is not None and self.min_price > self.max_price:
+            raise ValueError("min_price must not be above max_price")
+        return self
 
 
 class EventResponse(BaseModel):
