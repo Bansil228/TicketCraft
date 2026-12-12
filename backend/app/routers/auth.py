@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.exceptions import unauthorized
 from app.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.security import create_access_token
 from app.services import auth_service
@@ -26,9 +27,5 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     try:
         user = auth_service.authenticate_user(db, payload.email, payload.password)
     except auth_service.InvalidCredentialsError:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise unauthorized("Incorrect email or password")
     return TokenResponse(access_token=create_access_token(user.id))

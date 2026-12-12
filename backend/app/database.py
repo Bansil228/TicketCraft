@@ -1,19 +1,11 @@
 """Database plumbing: engine, session factory, declarative Base and the `get_db` dependency."""
 
-import os
 from collections.abc import Iterator
-from pathlib import Path
 
-from dotenv import load_dotenv
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")  # backend/.env
-
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg://postgres:postgres@localhost:5432/ticketcraft",
-)
+from app.config import DATABASE_URL
 
 # Predictable constraint names (e.g. "uq_events_event_code") make IntegrityErrors
 # easy to map to clear API errors in the service layer.

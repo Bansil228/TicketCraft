@@ -1,9 +1,14 @@
 """Pydantic v2 request/response schemas."""
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models import UserRole
 from app.security import BCRYPT_MAX_PASSWORD_BYTES
+
+# Emails are compared case-insensitively, so they are stored and looked up in lowercase.
+NormalizedEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
 class RegisterRequest(BaseModel):
@@ -11,13 +16,8 @@ class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=100)
-    email: EmailStr
+    email: NormalizedEmail
     password: str = Field(min_length=8)
-
-    @field_validator("email")
-    @classmethod
-    def lowercase_email(cls, value: str) -> str:
-        return value.lower()
 
     @field_validator("password")
     @classmethod
@@ -28,13 +28,8 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: NormalizedEmail
     password: str
-
-    @field_validator("email")
-    @classmethod
-    def lowercase_email(cls, value: str) -> str:
-        return value.lower()
 
 
 class UserResponse(BaseModel):

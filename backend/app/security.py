@@ -1,13 +1,13 @@
 """Password hashing (bcrypt) and JWT creation/verification."""
 
-import os
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
 
+from app.config import ACCESS_TOKEN_LIFETIME, get_jwt_secret_key
+
 JWT_ALGORITHM = "HS256"
-DEFAULT_TOKEN_LIFETIME = timedelta(minutes=60)
 
 # bcrypt silently ignores everything after 72 bytes, so longer passwords are rejected up front.
 BCRYPT_MAX_PASSWORD_BYTES = 72
@@ -21,11 +21,6 @@ def verify_password(password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(password.encode(), hashed_password.encode())
 
 
-def _secret_key() -> str:
-    # Read on every call (not at import) so a missing key fails loudly where it is used.
-    return os.environ["JWT_SECRET_KEY"]
-
-
 def create_access_token(user_id: int, expires_delta: timedelta | None = None) -> str:
     """Sign a short-lived token that identifies the user. Role is deliberately NOT included:
     it is always read from the database so role changes apply immediately."""
@@ -33,9 +28,9 @@ def create_access_token(user_id: int, expires_delta: timedelta | None = None) ->
     claims = {
         "sub": str(user_id),  # JWT spec requires the subject to be a string
         "iat": issued_at,
-        "exp": issued_at + (expires_delta if expires_delta is not None else DEFAULT_TOKEN_LIFETIME),
+        "exp": issued_at + (expires_delta if expires_delta is not None else ACCESS_TOKEN_LIFETIME),
     }
-    return jwt.encode(claims, _secret_key(), algorithm=JWT_ALGORITHM)
+    return jwt.encode(claims, get_jwt_secret_key(), algorithm=JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> int:
@@ -46,7 +41,7 @@ def decode_access_token(token: str) -> int:
     """
     claims = jwt.decode(
         token,
-        _secret_key(),
+        get_jwt_secret_key(),
         algorithms=[JWT_ALGORITHM],  # pinning the algorithm blocks "alg: none" tokens
         options={"require": ["sub", "exp"]},
     )
