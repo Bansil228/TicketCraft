@@ -5,12 +5,13 @@ foreign-key constraints) so they hold even under concurrent requests.
 """
 
 import enum
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.clock import utc_now
 from app.database import Base
 
 
@@ -131,5 +132,5 @@ class Booking(Base):
         """Only a confirmed booking can be cancelled, and only before the event starts."""
         return (
             self.status == BookingStatus.CONFIRMED
-            and self.event.starts_at > datetime.now(timezone.utc)
+            and self.event.starts_at > utc_now()
         )

@@ -7,6 +7,8 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.clock import utc_now
+from app.database import violated_constraint
 from app.models import Event, EventCategory
 
 # Names given to these constraints by the naming convention in database.py.
@@ -35,12 +37,8 @@ class TooManySeatsError(Exception):
     """Adding these seats would exceed the largest seat count the database can store."""
 
 
-def _violated_constraint(error: IntegrityError) -> str | None:
-    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
+def _start_of_day(day: date) -> datetime:
+    return datetime.combine(day, time.min, timezone.utc)
 
 
 def _commit_event(db: Session, event_code: str) -> None:
@@ -53,7 +51,7 @@ def _commit_event(db: Session, event_code: str) -> None:
         db.commit()
     except IntegrityError as error:
         db.rollback()
-        if _violated_constraint(error) == _EVENT_CODE_CONSTRAINT:
+        if violated_constraint(error) == _EVENT_CODE_CONSTRAINT:
             raise DuplicateEventCodeError(event_code) from None
         raise  # any other violated rule is a bug, not a duplicate code
 
@@ -76,7 +74,7 @@ def create_event(
     ticket_price: Decimal,
     seats_available: int,
 ) -> Event:
-    if starts_at <= _now():
+    if starts_at <= utc_now():
         raise EventInPastError()
 
     event = Event(
@@ -108,7 +106,7 @@ def search_events(
 
     With no filters this is the plain "all upcoming events" list.
     """
-    query = select(Event).where(Event.starts_at > _now())
+    query = select(Event).where(Event.starts_at > utc_now())
 
     if name:
         query = query.where(Event.name.icontains(name, autoescape=True))  # literal % and _
@@ -117,11 +115,9 @@ def search_events(
     if category is not None:
         query = query.where(Event.category == category)
     if date_from is not None:
-        query = query.where(Event.starts_at >= datetime.combine(date_from, time.min, timezone.utc))
+        query = query.where(Event.starts_at >= _start_of_day(date_from))
     if date_to is not None:  # include the whole last day
-        query = query.where(
-            Event.starts_at < datetime.combine(date_to + timedelta(days=1), time.min, timezone.utc)
-        )
+        query = query.where(Event.starts_at < _start_of_day(date_to + timedelta(days=1)))
     if min_price is not None:
         query = query.where(Event.ticket_price >= min_price)
     if max_price is not None:
@@ -145,7 +141,7 @@ def update_event(
     event = _get_event(db, event_id)
     # Moving an event into the past is refused, but a past event's other details stay
     # editable as long as its start time is left as it is.
-    if starts_at != event.starts_at and starts_at <= _now():
+    if starts_at != event.starts_at and starts_at <= utc_now():
         raise EventInPastError()
 
     event.event_code = event_code
@@ -167,7 +163,7 @@ def delete_event(db: Session, event_id: int) -> None:
         db.commit()
     except IntegrityError as error:
         db.rollback()
-        if _violated_constraint(error) == _BOOKING_EVENT_FK_CONSTRAINT:
+        if violated_constraint(error) == _BOOKING_EVENT_FK_CONSTRAINT:
             raise EventHasBookingsError(event_id) from None
         raise
 

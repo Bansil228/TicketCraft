@@ -4,8 +4,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.database import violated_constraint
 from app.models import User, UserRole
 from app.security import hash_password, verify_password
+
+
+_EMAIL_CONSTRAINT = "uq_users_email"  # name given by the naming convention in database.py
 
 
 class EmailAlreadyRegisteredError(Exception):
@@ -28,9 +32,11 @@ def _create_user(db: Session, name: str, email: str, password: str, role: UserRo
         # Rely on the UNIQUE constraint instead of check-then-insert, which two
         # simultaneous sign-ups could both pass.
         db.commit()
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
-        raise EmailAlreadyRegisteredError(email) from None
+        if violated_constraint(error) == _EMAIL_CONSTRAINT:
+            raise EmailAlreadyRegisteredError(email) from None
+        raise  # any other violated rule is a bug, not a duplicate email
     return user
 
 

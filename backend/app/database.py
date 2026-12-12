@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 
 from sqlalchemy import MetaData, create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import DATABASE_URL
@@ -33,3 +34,8 @@ def get_db() -> Iterator[Session]:
         yield db
     finally:
         db.close()
+
+
+def violated_constraint(error: IntegrityError) -> str | None:
+    """Name of the constraint an IntegrityError broke (see NAMING_CONVENTION), if PostgreSQL says."""
+    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)

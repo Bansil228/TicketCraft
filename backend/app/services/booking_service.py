@@ -4,12 +4,12 @@ Seat counts are only ever changed with single atomic UPDATE statements (and a ro
 cancelling), so simultaneous requests can neither oversell an event nor refund twice.
 """
 
-from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload
 
+from app.clock import utc_now
 from app.models import Booking, BookingStatus, Event
 from app.services.event_service import EventNotFoundError
 
@@ -45,10 +45,6 @@ class CancellationClosedError(Exception):
     """The event has started, so its bookings can no longer be cancelled."""
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 def book_tickets(db: Session, user_id: int, event_id: int, tickets: int) -> Booking:
     # Take the seats and read the price in ONE statement. The WHERE clause is the rule:
     # enough seats and not started. Two requests for the last seat can't both match it.
@@ -57,7 +53,7 @@ def book_tickets(db: Session, user_id: int, event_id: int, tickets: int) -> Book
         .where(
             Event.id == event_id,
             Event.seats_available >= tickets,
-            Event.starts_at > _now(),
+            Event.starts_at > utc_now(),
         )
         .values(seats_available=Event.seats_available - tickets)
         .returning(Event.ticket_price)
@@ -70,7 +66,7 @@ def book_tickets(db: Session, user_id: int, event_id: int, tickets: int) -> Book
         ).first()
         if event is None:
             raise EventNotFoundError(event_id)
-        if event.starts_at <= _now():
+        if event.starts_at <= utc_now():
             raise EventAlreadyStartedError(event_id)
         raise InsufficientSeatsError(event.seats_available)
 
@@ -111,7 +107,7 @@ def cancel_booking(db: Session, user_id: int, booking_id: int) -> Booking:
     if booking.status == BookingStatus.CANCELLED:
         db.rollback()
         raise BookingAlreadyCancelledError(booking_id)
-    if booking.event.starts_at <= _now():
+    if booking.event.starts_at <= utc_now():
         db.rollback()
         raise CancellationClosedError(booking_id)
 
