@@ -76,7 +76,7 @@ def make_user(db):
     def _make_user(email="user@example.com", role=UserRole.USER):
         user = User(email=email, name="Test User", hashed_password="not-a-real-hash", role=role)
         db.add(user)
-        db.flush()
+        db.commit()  # commit (not flush): see the note on make_event
         return user
 
     return _make_user
@@ -100,3 +100,37 @@ def admin_headers(make_user):
 def user_headers(make_user):
     """Authorization header for a logged-in regular user."""
     return _bearer_for(make_user(email="user@example.com"))
+
+
+@pytest.fixture
+def make_event(db):
+    """Factory that inserts an event directly. Defaults: upcoming, 50 seats, 100.00 per ticket."""
+    import itertools
+    from datetime import datetime, timedelta, timezone
+    from decimal import Decimal
+
+    from app.models import Event, EventCategory
+
+    numbers = itertools.count(1)
+
+    def _make_event(**overrides):
+        n = next(numbers)
+        fields = dict(
+            event_code=f"EVT-{n:03d}",
+            name=f"Event {n}",
+            venue="City Arena",
+            category=EventCategory.CONCERT,
+            starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+            ticket_price=Decimal("100.00"),
+            seats_available=50,
+        )
+        fields.update(overrides)
+        event = Event(**fields)
+        db.add(event)
+        # Commit, not flush: when a service rolls back after a failed request, only that
+        # request's work may be undone. Committed rows survive; the outer transaction opened
+        # by the db fixture still discards everything when the test ends.
+        db.commit()
+        return event
+
+    return _make_event
