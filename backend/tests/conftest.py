@@ -97,9 +97,15 @@ def admin_headers(make_user):
 
 
 @pytest.fixture
-def user_headers(make_user):
+def regular_user(make_user):
+    """The regular user that `user_headers` logs in as."""
+    return make_user(email="user@example.com")
+
+
+@pytest.fixture
+def user_headers(regular_user):
     """Authorization header for a logged-in regular user."""
-    return _bearer_for(make_user(email="user@example.com"))
+    return _bearer_for(regular_user)
 
 
 @pytest.fixture
@@ -134,3 +140,30 @@ def make_event(db):
         return event
 
     return _make_event
+
+
+@pytest.fixture
+def make_booking(db):
+    """Factory that inserts a booking directly (committed, like make_event).
+
+    Seats are NOT decremented: set the event's seats_available to what the test needs.
+    """
+    from app.models import Booking, BookingStatus
+
+    def _make_booking(user, event, tickets=2, status=BookingStatus.CONFIRMED,
+                      total_price=None, booked_at=None):
+        fields = dict(
+            user=user,
+            event=event,
+            tickets=tickets,
+            status=status,
+            total_price=total_price if total_price is not None else event.ticket_price * tickets,
+        )
+        if booked_at is not None:
+            fields["booked_at"] = booked_at
+        booking = Booking(**fields)
+        db.add(booking)
+        db.commit()
+        return booking
+
+    return _make_booking
