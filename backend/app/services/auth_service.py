@@ -21,14 +21,8 @@ class InvalidCredentialsError(Exception):
 _DUMMY_HASH = hash_password("timing-equaliser")
 
 
-def register_user(db: Session, name: str, email: str, password: str) -> User:
-    """Create a regular user. The role is never caller-controlled."""
-    user = User(
-        name=name,
-        email=email,
-        hashed_password=hash_password(password),
-        role=UserRole.USER,
-    )
+def _create_user(db: Session, name: str, email: str, password: str, role: UserRole) -> User:
+    user = User(name=name, email=email, hashed_password=hash_password(password), role=role)
     db.add(user)
     try:
         # Rely on the UNIQUE constraint instead of check-then-insert, which two
@@ -38,6 +32,26 @@ def register_user(db: Session, name: str, email: str, password: str) -> User:
         db.rollback()
         raise EmailAlreadyRegisteredError(email) from None
     return user
+
+
+def register_user(db: Session, name: str, email: str, password: str) -> User:
+    """Create a regular user. The role is never caller-controlled."""
+    return _create_user(db, name, email, password, UserRole.USER)
+
+
+def create_admin(db: Session, name: str, email: str, password: str) -> tuple[User, bool]:
+    """Create an admin, or promote the existing account with this email.
+
+    Returns (user, created). An existing account keeps its name and password, so running
+    this again can never overwrite someone's login. Only reachable from the CLI, never HTTP.
+    """
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        return _create_user(db, name, email, password, UserRole.ADMIN), True
+    if user.role != UserRole.ADMIN:
+        user.role = UserRole.ADMIN
+        db.commit()
+    return user, False
 
 
 def authenticate_user(db: Session, email: str, password: str) -> User:

@@ -62,8 +62,9 @@ def client(db):
     from app.main import app
 
     app.dependency_overrides[get_db] = lambda: db
-    with TestClient(app) as test_client:
-        yield test_client
+    # Deliberately NOT used as a context manager: that would run the app's startup
+    # (table creation) against the real dev database. test_startup.py covers startup.
+    yield TestClient(app)
     app.dependency_overrides.clear()
 
 

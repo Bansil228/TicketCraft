@@ -1,12 +1,24 @@
-"""FastAPI application: CORS and router registration."""
+"""FastAPI application: startup, CORS and router registration."""
+
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import models  # noqa: F401  (registers every table on Base.metadata)
 from app.config import CORS_ORIGINS
+from app.database import Base, engine
 from app.routers import auth
 
-app = FastAPI(title="TicketCraft API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Creates only the tables that are missing; existing tables and data are never touched.
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="TicketCraft API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
