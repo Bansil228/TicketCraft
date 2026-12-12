@@ -13,8 +13,11 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app import models  # noqa: F401  (registers all tables on Base.metadata)
-from app.database import Base
+# Must be set before the app is imported. Long enough to avoid PyJWT's weak-key warning.
+os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-at-least-32-bytes-long"
+
+from app import models  # noqa: E402,F401  (registers all tables on Base.metadata)
+from app.database import Base  # noqa: E402
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")  # backend/.env
 
@@ -47,3 +50,32 @@ def db(engine):
     session.close()
     outer_transaction.rollback()
     connection.close()
+
+
+@pytest.fixture
+def client(db):
+    """HTTP test client whose requests use the same rolled-back test session."""
+    # Imported lazily so the model tests don't depend on the API existing.
+    from fastapi.testclient import TestClient
+
+    from app.database import get_db
+    from app.main import app
+
+    app.dependency_overrides[get_db] = lambda: db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_user(db):
+    """Factory that inserts a user directly (no HTTP, no real password hash)."""
+    from app.models import User, UserRole
+
+    def _make_user(email="user@example.com", role=UserRole.USER):
+        user = User(email=email, name="Test User", hashed_password="not-a-real-hash", role=role)
+        db.add(user)
+        db.flush()
+        return user
+
+    return _make_user
