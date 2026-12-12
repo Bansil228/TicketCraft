@@ -80,3 +80,23 @@ def make_user(db):
         return user
 
     return _make_user
+
+
+def _bearer_for(user):
+    from app.security import create_access_token
+
+    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+@pytest.fixture
+def admin_headers(make_user):
+    """Authorization header for a logged-in admin."""
+    from app.models import UserRole
+
+    return _bearer_for(make_user(email="admin@example.com", role=UserRole.ADMIN))
+
+
+@pytest.fixture
+def user_headers(make_user):
+    """Authorization header for a logged-in regular user."""
+    return _bearer_for(make_user(email="user@example.com"))
