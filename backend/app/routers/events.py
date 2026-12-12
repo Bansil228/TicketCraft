@@ -1,6 +1,6 @@
-"""Thin HTTP layer for /api/events; all rules live in services.event_service.
+"""Thin HTTP layer for /api/events; all rules live in the services.
 
-Listing and searching need a logged-in user; changing events needs an admin.
+Listing, searching and booking need a logged-in user; changing events and seats needs an admin.
 """
 
 from typing import Annotated
@@ -10,8 +10,17 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
-from app.schemas import EventCreate, EventResponse, EventSearchFilters, EventUpdate
-from app.services import event_service
+from app.models import User
+from app.schemas import (
+    AddSeatsRequest,
+    BookingResponse,
+    BookRequest,
+    EventCreate,
+    EventResponse,
+    EventSearchFilters,
+    EventUpdate,
+)
+from app.services import booking_service, event_service
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -81,3 +90,46 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
             detail="This event has bookings and cannot be deleted",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{event_id}/add-seats", response_model=EventResponse, dependencies=[Depends(require_admin)]
+)
+def add_seats(event_id: int, payload: AddSeatsRequest, db: Session = Depends(get_db)):
+    try:
+        return event_service.add_seats(db, event_id, payload.seats)
+    except event_service.EventNotFoundError:
+        raise _NOT_FOUND
+    except event_service.TooManySeatsError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail="Too many seats: the total would exceed the maximum"
+        )
+
+
+@router.post(
+    "/{event_id}/book", response_model=BookingResponse, status_code=status.HTTP_201_CREATED
+)
+def book_event(
+    event_id: int,
+    payload: BookRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return booking_service.book_tickets(db, user.id, event_id, payload.tickets)
+    except event_service.EventNotFoundError:
+        raise _NOT_FOUND
+    except booking_service.EventAlreadyStartedError:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="This event has already started")
+    except booking_service.InsufficientSeatsError as error:
+        detail = (
+            "This event is sold out"
+            if error.available == 0
+            else f"Only {error.available} seat{'s' if error.available != 1 else ''} available"
+        )
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=detail)
+    except booking_service.BookingTotalTooLargeError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="The total price is too large for one booking; book fewer tickets",
+        )

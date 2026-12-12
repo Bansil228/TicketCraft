@@ -3,7 +3,7 @@
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.models import Event, EventCategory
 # Names given to these constraints by the naming convention in database.py.
 _EVENT_CODE_CONSTRAINT = "uq_events_event_code"
 _BOOKING_EVENT_FK_CONSTRAINT = "fk_bookings_event_id_events"
+_MAX_SEATS = 2_147_483_647  # INTEGER column limit
 
 
 class DuplicateEventCodeError(Exception):
@@ -28,6 +29,10 @@ class EventNotFoundError(Exception):
 
 class EventHasBookingsError(Exception):
     """The event has bookings (confirmed or cancelled) and must be kept."""
+
+
+class TooManySeatsError(Exception):
+    """Adding these seats would exceed the largest seat count the database can store."""
 
 
 def _violated_constraint(error: IntegrityError) -> str | None:
@@ -165,3 +170,25 @@ def delete_event(db: Session, event_id: int) -> None:
         if _violated_constraint(error) == _BOOKING_EVENT_FK_CONSTRAINT:
             raise EventHasBookingsError(event_id) from None
         raise
+
+
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    """Add seats to an event.
+
+    One atomic UPDATE (seats = seats + n) rather than read-modify-write, so bookings made at
+    the same moment are never overwritten.
+    """
+    updated_id = db.scalar(
+        update(Event)
+        .where(Event.id == event_id, Event.seats_available <= _MAX_SEATS - seats)
+        .values(seats_available=Event.seats_available + seats)
+        .returning(Event.id)
+        .execution_options(synchronize_session=False)
+    )
+    if updated_id is None:
+        db.rollback()
+        # Nothing was updated: either the event doesn't exist or the count would overflow.
+        _get_event(db, event_id)  # raises EventNotFoundError if missing
+        raise TooManySeatsError(event_id)
+    db.commit()
+    return _get_event(db, event_id)

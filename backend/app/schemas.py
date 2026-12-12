@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.models import EventCategory, UserRole
+from app.models import BookingStatus, EventCategory, UserRole
 from app.security import BCRYPT_MAX_PASSWORD_BYTES
 
 # Emails are compared case-insensitively, so they are stored and looked up in lowercase.
@@ -137,6 +137,19 @@ class EventSearchFilters(BaseModel):
         return self
 
 
+class EventSummary(BaseModel):
+    """The event details shown inside a booking."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_code: str
+    name: str
+    venue: str
+    category: EventCategory
+    starts_at: datetime
+
+
 class EventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -148,3 +161,35 @@ class EventResponse(BaseModel):
     starts_at: datetime
     ticket_price: TicketPrice
     seats_available: int
+
+
+# ---------- bookings and seats ----------
+
+# strict: only real JSON integers; "2", 2.5 and true are rejected, like ticket_price.
+# The upper bounds keep results inside the INTEGER column.
+TicketCount = Annotated[int, Field(strict=True, ge=1, le=2_147_483_647)]
+SeatsToAdd = Annotated[int, Field(strict=True, ge=1, le=1_000_000)]
+
+
+class BookRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tickets: TicketCount
+
+
+class AddSeatsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seats: SeatsToAdd
+
+
+class BookingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event: EventSummary
+    tickets: int
+    total_price: TicketPrice
+    status: BookingStatus
+    booked_at: datetime
+    can_cancel: bool
