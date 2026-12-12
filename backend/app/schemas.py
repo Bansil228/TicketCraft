@@ -1,10 +1,22 @@
 """Pydantic v2 request/response schemas."""
 
+from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    PlainSerializer,
+    StringConstraints,
+    field_validator,
+)
 
-from app.models import UserRole
+from app.models import EventCategory, UserRole
 from app.security import BCRYPT_MAX_PASSWORD_BYTES
 
 # Emails are compared case-insensitively, so they are stored and looked up in lowercase.
@@ -44,3 +56,51 @@ class UserResponse(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+# ---------- events ----------
+
+# Matches the NUMERIC(10, 2) column: at most 8 digits before the point and 2 after.
+# Serialised as a plain JSON number (not a string); doubles hold such values exactly enough.
+TicketPrice = Annotated[
+    Decimal,
+    Field(ge=0, max_digits=10, decimal_places=2),
+    PlainSerializer(float, return_type=float, when_used="json"),
+]
+
+# Matches the INTEGER column's upper limit.
+SeatCount = Annotated[int, Field(ge=0, le=2_147_483_647)]
+
+# Codes are compared case-insensitively, so they are stored trimmed and in uppercase.
+EventCode = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=30),
+    AfterValidator(str.upper),
+]
+EventText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class EventCreate(BaseModel):
+    # forbid: unknown fields (such as "id") are rejected, never silently ignored.
+    model_config = ConfigDict(extra="forbid")
+
+    event_code: EventCode
+    name: EventText
+    venue: EventText
+    category: EventCategory
+    starts_at: AwareDatetime  # a timezone is required; naive datetimes are ambiguous
+    ticket_price: TicketPrice
+    seats_available: SeatCount
+
+
+class EventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_code: str
+    name: str
+    venue: str
+    category: EventCategory
+    starts_at: datetime
+    ticket_price: TicketPrice
+    seats_available: int

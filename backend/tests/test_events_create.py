@@ -52,7 +52,7 @@ def test_admin_creates_event_and_gets_it_back(client, admin_headers):
     assert body["venue"] == "City Arena"
     assert body["category"] == "concert"
     assert body["seats_available"] == 100
-    assert Decimal(str(body["ticket_price"])) == Decimal("499.50")
+    assert body["ticket_price"] == 499.5  # a JSON number, not a string
     assert datetime.fromisoformat(body["starts_at"]) == datetime.fromisoformat(payload["starts_at"])
 
 
