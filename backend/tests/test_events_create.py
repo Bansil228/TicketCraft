@@ -184,6 +184,13 @@ def test_invalid_ticket_price_is_rejected(client, admin_headers, price):
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize("price", ["10.50", "10", True])
+def test_ticket_price_must_be_a_json_number_not_a_string_or_boolean(client, admin_headers, price):
+    response = client.post(URL, json=valid_payload(ticket_price=price), headers=admin_headers)
+
+    assert response.status_code == 422
+
+
 @pytest.mark.parametrize("seats", [-1, 2.5, "many", 2_147_483_648])
 def test_invalid_seats_available_is_rejected(client, admin_headers, seats):
     response = client.post(URL, json=valid_payload(seats_available=seats), headers=admin_headers)

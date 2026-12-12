@@ -8,6 +8,7 @@ from pydantic import (
     AfterValidator,
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
@@ -60,10 +61,18 @@ class TokenResponse(BaseModel):
 
 # ---------- events ----------
 
+def _require_json_number(value):
+    """Accept numbers only. Pydantic would otherwise convert strings such as "10.50"."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        raise ValueError("Price must be a number")
+    return value
+
+
 # Matches the NUMERIC(10, 2) column: at most 8 digits before the point and 2 after.
-# Serialised as a plain JSON number (not a string); doubles hold such values exactly enough.
+# A plain JSON number both ways (never a string); doubles hold such values exactly enough.
 TicketPrice = Annotated[
     Decimal,
+    BeforeValidator(_require_json_number),
     Field(ge=0, max_digits=10, decimal_places=2),
     PlainSerializer(float, return_type=float, when_used="json"),
 ]
