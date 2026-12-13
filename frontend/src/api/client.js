@@ -1,0 +1,36 @@
+/** Error thrown for any failed API call. `status` is 0 when the server was unreachable. */
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+/**
+ * Turns the backend's `detail` into one display string. FastAPI sends either a plain
+ * string (our domain errors) or a list of validation problems (request schema errors).
+ */
+function messageFromDetail(detail) {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail) && detail.length > 0) return detail.map((problem) => problem.msg).join('. ')
+  return 'Something went wrong. Please try again.'
+}
+
+/** Sends a JSON request to the backend and returns the parsed JSON body. */
+export async function request(path, { method = 'GET', body } = {}) {
+  let response
+  try {
+    response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError('Could not reach the server. Check your connection and try again.', 0)
+  }
+
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new ApiError(messageFromDetail(data?.detail), response.status)
+  return data
+}
