@@ -17,18 +17,26 @@ function messageFromDetail(detail) {
   return 'Something went wrong. Please try again.'
 }
 
-/** Sends a JSON request to the backend and returns the parsed JSON body. */
-export async function request(path, { method = 'GET', body } = {}) {
+/**
+ * Sends a JSON request to the backend and returns the parsed JSON body
+ * (null when the server answers 204 No Content). Pass `token` for protected endpoints.
+ */
+export async function request(path, { method = 'GET', body, token } = {}) {
   let response
   try {
     response = await fetch(path, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw new ApiError('Could not reach the server. Check your connection and try again.', 0)
   }
+
+  if (response.status === 204) return null
 
   const data = await response.json().catch(() => null)
   if (!response.ok) throw new ApiError(messageFromDetail(data?.detail), response.status)

@@ -3,9 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import * as authApi from '../api/auth'
 import { ApiError } from '../api/client'
+import * as eventsApi from '../api/events'
+import { regularUser } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 
 vi.mock('../api/auth')
+vi.mock('../api/events')
 
 const fillAndSubmit = async (user, { email = 'ann@example.com', password = 'secret123' } = {}) => {
   if (email) await user.type(screen.getByLabelText(/email/i), email)
@@ -14,6 +17,12 @@ const fillAndSubmit = async (user, { email = 'ann@example.com', password = 'secr
 }
 
 describe('LoginPage', () => {
+  // After a successful login the app lands on the dashboard, which loads the user and events.
+  beforeEach(() => {
+    authApi.getCurrentUser.mockResolvedValue(regularUser)
+    eventsApi.listEvents.mockResolvedValue([])
+  })
+
   it('shows the logo, the fields and a link to registration', () => {
     renderApp('/login')
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()

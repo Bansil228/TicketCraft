@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as authApi from '../api/auth'
 
 export const TOKEN_STORAGE_KEY = 'ticketcraft.token'
@@ -6,16 +6,46 @@ export const TOKEN_STORAGE_KEY = 'ticketcraft.token'
 const AuthContext = createContext(null)
 
 /**
- * Holds the session: the JWT lives in state for rendering and in localStorage so a
- * page refresh keeps the user logged in. Components never touch storage themselves.
+ * Holds the session. The JWT lives in state for rendering and in localStorage so a page
+ * refresh keeps the user logged in. The token carries no profile, so the user (name and
+ * role) is fetched from /me whenever a token is present. Components never touch storage.
  */
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY))
+  const [user, setUser] = useState(null)
+  const [sessionError, setSessionError] = useState('')
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    setToken(null)
+    setUser(null)
+    setSessionError('')
+  }, [])
 
   const saveToken = useCallback((newToken) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, newToken)
+    setSessionError('')
     setToken(newToken)
   }, [])
+
+  useEffect(() => {
+    if (token === null) return undefined
+    let cancelled = false // ignore a response that arrives after logout or a token change
+    ;(async () => {
+      try {
+        const profile = await authApi.getCurrentUser(token)
+        if (!cancelled) setUser(profile)
+      } catch (error) {
+        if (cancelled) return
+        // 401: the stored token is expired or invalid. Anything else (network) keeps it.
+        if (error.status === 401) logout()
+        else setSessionError(error.message)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [token, logout])
 
   const login = useCallback(
     async (credentials) => saveToken(await authApi.login(credentials)),
@@ -31,14 +61,20 @@ export function AuthProvider({ children }) {
     [login],
   )
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY)
-    setToken(null)
-  }, [])
-
   const value = useMemo(
-    () => ({ token, isAuthenticated: token !== null, login, register, logout }),
-    [token, login, register, logout],
+    () => ({
+      token,
+      user,
+      isAuthenticated: token !== null,
+      isAdmin: user?.role === 'admin',
+      // Derived, not stored: true from the first render with a token until /me answers.
+      loading: token !== null && user === null && sessionError === '',
+      sessionError,
+      login,
+      register,
+      logout,
+    }),
+    [token, user, sessionError, login, register, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

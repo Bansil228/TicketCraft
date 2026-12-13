@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, vi } from 'vitest'
-import { login, register } from './auth'
+import { getCurrentUser, login, register } from './auth'
 import { ApiError } from './client'
 
 // Builds a minimal fetch Response stand-in carrying a JSON body.
@@ -75,5 +75,18 @@ describe('auth API', () => {
       status: 0,
       message: expect.stringMatching(/reach the server/i),
     })
+  })
+
+  it('getCurrentUser fetches the profile of the token owner', async () => {
+    const user = { id: 1, name: 'Ann', email: 'a@b.com', role: 'admin' }
+    fetchMock.mockResolvedValue(jsonResponse(200, user))
+
+    const profile = await getCurrentUser('jwt-123')
+
+    expect(profile).toEqual(user)
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/auth/me')
+    expect(options.method).toBe('GET')
+    expect(options.headers.Authorization).toBe('Bearer jwt-123')
   })
 })

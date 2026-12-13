@@ -3,9 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import * as authApi from '../api/auth'
 import { ApiError } from '../api/client'
+import * as eventsApi from '../api/events'
+import { regularUser } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
 
 vi.mock('../api/auth')
+vi.mock('../api/events')
 
 const fillForm = async (user, overrides = {}) => {
   const values = {
@@ -23,6 +26,12 @@ const fillForm = async (user, overrides = {}) => {
 }
 
 describe('RegisterPage', () => {
+  // After a successful login the app lands on the dashboard, which loads the user and events.
+  beforeEach(() => {
+    authApi.getCurrentUser.mockResolvedValue(regularUser)
+    eventsApi.listEvents.mockResolvedValue([])
+  })
+
   it('shows the fields and a link back to login', () => {
     renderApp('/register')
     expect(screen.getByRole('heading', { name: /create your account/i })).toBeInTheDocument()
