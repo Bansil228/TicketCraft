@@ -9,10 +9,13 @@ const CATEGORY_STYLES = {
   theatre: 'from-amber-400 to-orange-500',
 }
 
-/** One upcoming event on the dashboard, with a Book button that calls `onBook(event)`. */
-export default function EventCard({ event, onBook }) {
+/**
+ * One upcoming event on the dashboard, with a Book button that calls `onBook(event)`.
+ * `now` (ms) comes from the parent, so the card can't go stale or depend on the clock itself.
+ */
+export default function EventCard({ event, now, onBook }) {
   const soldOut = event.seats_available === 0
-  const started = new Date(event.starts_at) <= new Date()
+  const started = new Date(event.starts_at).getTime() <= now
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
       <div className={`h-2 bg-gradient-to-r ${CATEGORY_STYLES[event.category]}`} />

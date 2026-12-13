@@ -1,3 +1,5 @@
+import { plural } from '../lib/format'
+
 // Client-side check for the ticket count. The backend enforces the same rules atomically,
 // so a seat taken by someone else in the meantime is still caught there.
 
@@ -8,7 +10,7 @@ export function validateTickets(value, seatsAvailable) {
     return 'Tickets must be a whole number of at least 1'
   }
   if (tickets > seatsAvailable) {
-    return `Only ${seatsAvailable} seat${seatsAvailable === 1 ? '' : 's'} available`
+    return `Only ${plural(seatsAvailable, 'seat')} available`
   }
   return ''
 }

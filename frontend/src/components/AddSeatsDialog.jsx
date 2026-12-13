@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useFormSubmit } from '../hooks/useFormSubmit'
 import { validateSeatsToAdd } from '../validation/eventValidation'
 import Button from './Button'
+import DialogActions from './DialogActions'
 import FormError from './FormError'
 import FormField from './FormField'
 import Modal from './Modal'
@@ -33,14 +34,14 @@ export default function AddSeatsDialog({ event, onAdded, onClose }) {
         <p className="text-sm text-slate-500">Currently {event.seats_available} seats available.</p>
         <FormField id="seats" type="number" min="1" step="1" label="Seats to add" value={seats}
           onChange={(e) => setSeats(e.target.value)} error={fieldError} />
-        <div className="grid grid-cols-2 gap-3">
+        <DialogActions>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <SubmitButton submitting={submitting} busyLabel="Adding…">
             Add seats
           </SubmitButton>
-        </div>
+        </DialogActions>
       </form>
     </Modal>
   )

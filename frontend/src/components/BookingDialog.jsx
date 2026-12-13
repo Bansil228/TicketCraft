@@ -5,6 +5,7 @@ import { useFormSubmit } from '../hooks/useFormSubmit'
 import { formatPrice } from '../lib/format'
 import { validateTickets } from '../validation/bookingValidation'
 import Button from './Button'
+import DialogActions from './DialogActions'
 import FormError from './FormError'
 import FormField from './FormField'
 import Modal from './Modal'
@@ -48,14 +49,14 @@ export default function BookingDialog({ event, onBooked, onClose }) {
         <p className="text-lg font-semibold text-slate-900">
           Total: <span className="text-brand-600">{total}</span>
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <DialogActions>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <SubmitButton submitting={submitting} busyLabel="Booking…">
             Confirm booking
           </SubmitButton>
-        </div>
+        </DialogActions>
       </form>
     </Modal>
   )

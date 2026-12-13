@@ -2,6 +2,7 @@ import { deleteEvent } from '../api/events'
 import { useAuth } from '../context/AuthContext'
 import { useFormSubmit } from '../hooks/useFormSubmit'
 import Button from './Button'
+import DialogActions from './DialogActions'
 import FormError from './FormError'
 import Modal from './Modal'
 
@@ -20,14 +21,14 @@ export default function ConfirmDeleteDialog({ event, onDeleted, onClose }) {
         <p className="text-slate-600">
           <strong>{event.name}</strong> will be removed permanently. This can't be undone.
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <DialogActions>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="danger" onClick={() => submit()} disabled={submitting}>
             Delete
           </Button>
-        </div>
+        </DialogActions>
       </div>
     </Modal>
   )

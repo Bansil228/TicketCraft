@@ -3,6 +3,7 @@ import { useFormSubmit } from '../hooks/useFormSubmit'
 import { useFormValues } from '../hooks/useFormValues'
 import { categoryLabel, toLocalInputValue } from '../lib/format'
 import { validateEvent } from '../validation/eventValidation'
+import DialogActions from './DialogActions'
 import FormError from './FormError'
 import Button from './Button'
 import FormField from './FormField'
@@ -74,14 +75,14 @@ export default function EventForm({ event, onSubmit, onCancel }) {
           <FormField id="seats_available" type="number" min="0" step="1" label="Seats available" {...field('seats_available')} />
         )}
       </div>
-      <div className="grid grid-cols-2 gap-3 pt-2">
+      <DialogActions className="pt-2">
         <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <SubmitButton submitting={submitting} busyLabel="Saving…">
           {isEditing ? 'Save changes' : 'Create event'}
         </SubmitButton>
-      </div>
+      </DialogActions>
     </form>
   )
 }

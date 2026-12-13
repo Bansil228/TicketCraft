@@ -7,11 +7,14 @@ import EventFilters from '../components/EventFilters'
 import FormError from '../components/FormError'
 import PageLoader from '../components/PageLoader'
 import { useEvents } from '../hooks/useEvents'
+import { useNow } from '../hooks/useNow'
+import { plural } from '../lib/format'
 
 /** Home page: search filters and every matching upcoming event as a bookable card. */
 export default function DashboardPage() {
   const [filters, setFilters] = useState({})
   const { events, error, loading, reload } = useEvents(filters)
+  const now = useNow()
   const [bookingEvent, setBookingEvent] = useState(null) // the event whose dialog is open
   const [notice, setNotice] = useState('') // confirmation shown after a booking
   const isSearching = Object.keys(filters).length > 0
@@ -19,7 +22,7 @@ export default function DashboardPage() {
   function handleBooked(booking) {
     const { tickets, event } = booking
     setBookingEvent(null)
-    setNotice(`Booked ${tickets} ticket${tickets === 1 ? '' : 's'} for ${event.name}.`)
+    setNotice(`Booked ${plural(tickets, 'ticket')} for ${event.name}.`)
     reload() // seats changed, so show the current numbers
   }
 
@@ -52,12 +55,12 @@ export default function DashboardPage() {
         <>
           {isSearching && (
             <p className="mb-4 text-sm font-medium text-slate-500">
-              {events.length} event{events.length === 1 ? '' : 's'} found
+              {plural(events.length, 'event')} found
             </p>
           )}
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
-              <EventCard key={event.id} event={event} onBook={setBookingEvent} />
+              <EventCard key={event.id} event={event} now={now} onBook={setBookingEvent} />
             ))}
           </div>
         </>

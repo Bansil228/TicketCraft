@@ -1,4 +1,4 @@
-import { categoryLabel, formatDateTime, formatPrice } from '../lib/format'
+import { categoryLabel, formatDateTime, formatPrice, plural } from '../lib/format'
 import Button from './Button'
 
 const STATUS_STYLES = {
@@ -26,7 +26,7 @@ export default function BookingCard({ booking, onCancel }) {
       </div>
       <div className="flex items-center justify-between gap-6 sm:flex-col sm:items-end sm:gap-2">
         <div className="text-right">
-          <p className="text-sm text-slate-500">{`${booking.tickets} ticket${booking.tickets === 1 ? '' : 's'}`}</p>
+          <p className="text-sm text-slate-500">{plural(booking.tickets, 'ticket')}</p>
           <p className="text-xl font-extrabold text-slate-900">{formatPrice(booking.total_price)}</p>
         </div>
         {booking.can_cancel && (
