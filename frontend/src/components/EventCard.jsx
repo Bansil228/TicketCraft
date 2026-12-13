@@ -1,4 +1,5 @@
 import { categoryLabel, formatDateTime, formatPrice, seatsLabel } from '../lib/format'
+import Button from './Button'
 
 // Each category gets its own accent so the grid is easy to scan.
 const CATEGORY_STYLES = {
@@ -8,9 +9,10 @@ const CATEGORY_STYLES = {
   theatre: 'from-amber-400 to-orange-500',
 }
 
-/** One upcoming event on the dashboard. */
-export default function EventCard({ event }) {
+/** One upcoming event on the dashboard, with a Book button that calls `onBook(event)`. */
+export default function EventCard({ event, onBook }) {
   const soldOut = event.seats_available === 0
+  const started = new Date(event.starts_at) <= new Date()
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
       <div className={`h-2 bg-gradient-to-r ${CATEGORY_STYLES[event.category]}`} />
@@ -31,6 +33,15 @@ export default function EventCard({ event }) {
             {seatsLabel(event.seats_available)}
           </span>
         </div>
+        {started && <p className="text-sm font-medium text-amber-600">This event has already started</p>}
+        <Button
+          aria-label={`Book ${event.name}`}
+          disabled={soldOut || started}
+          onClick={() => onBook(event)}
+          className="w-full"
+        >
+          Book
+        </Button>
       </div>
     </article>
   )

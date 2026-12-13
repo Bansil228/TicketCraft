@@ -12,6 +12,9 @@ export default function AppHeader() {
           <Logo />
         </Link>
         <nav className="flex items-center gap-1 sm:gap-3">
+          <Link to="/bookings" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">
+            My bookings
+          </Link>
           {isAdmin && (
             <Link to="/admin" className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:bg-brand-50">
               Admin
