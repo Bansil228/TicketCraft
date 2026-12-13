@@ -1,0 +1,20 @@
+# Render Blueprint: deploys the FastAPI backend. The database lives on Neon or Supabase and the
+# frontend on Vercel, so only the web service is described here.
+services:
+  - type: web
+    name: ticketcraft-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /docs
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false # paste the Neon / Supabase connection string in the Render dashboard
+      - key: JWT_SECRET_KEY
+        generateValue: true # Render creates a random secret
+      - key: CORS_ORIGINS
+        sync: false # your Vercel URL, e.g. https://ticketcraft.vercel.app

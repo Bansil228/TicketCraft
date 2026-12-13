@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TicketCraft logo">
+  <defs>
+    <linearGradient id="tc-grad" x1="4" y1="14" x2="60" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e0b84c"/>
+      <stop offset="1" stop-color="#f0cc68"/>
+    </linearGradient>
+  </defs>
+  <!-- Ticket body with a semicircular notch on each side -->
+  <path fill="url(#tc-grad)" d="M12 14H52a8 8 0 0 1 8 8V27a5 5 0 0 0 0 10V42a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V37a5 5 0 0 0 0-10V22a8 8 0 0 1 8-8Z"/>
+  <!-- Perforation line separating the stub -->
+  <path stroke="#07130e" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 5" d="M43 19V45"/>
+  <!-- Craft spark -->
+  <path fill="#07130e" d="M24 20l3.2 8.8L36 32l-8.8 3.2L24 44l-3.2-8.8L12 32l8.8-3.2Z"/>
+</svg>
