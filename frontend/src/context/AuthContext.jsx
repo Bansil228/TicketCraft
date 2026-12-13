@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as authApi from '../api/auth'
+import { setUnauthorizedHandler } from '../api/client'
 
 export const TOKEN_STORAGE_KEY = 'ticketcraft.token'
 
@@ -14,20 +15,47 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY))
   const [user, setUser] = useState(null)
   const [sessionError, setSessionError] = useState('')
+  const [sessionExpired, setSessionExpired] = useState(false) // true after the server rejected our token
+  const tokenRef = useRef(token) // lets the 401 handler tell a current token from a stale one
   const freshLogin = useRef(null) // 'login' | 'register' until the greeting has been shown
 
-  const logout = useCallback(() => {
+  const clearSession = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY)
     setToken(null)
     setUser(null)
     setSessionError('')
   }, [])
 
+  const logout = useCallback(() => {
+    clearSession()
+    setSessionExpired(false)
+  }, [clearSession])
+
+  // The server no longer accepts the token (expired or invalid): end the session and say why.
+  const expireSession = useCallback(() => {
+    clearSession()
+    setSessionExpired(true)
+  }, [clearSession])
+
   const saveToken = useCallback((newToken) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, newToken)
     setSessionError('')
+    setSessionExpired(false)
     setToken(newToken)
   }, [])
+
+  useEffect(() => {
+    tokenRef.current = token
+  }, [token])
+
+  // Any request made with the current token that comes back 401 ends the session. A late
+  // answer to a request sent with an older token must not log out a newer login.
+  useEffect(() => {
+    setUnauthorizedHandler((rejectedToken) => {
+      if (rejectedToken === tokenRef.current) expireSession()
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [expireSession])
 
   useEffect(() => {
     if (token === null) return undefined
@@ -39,14 +67,14 @@ export function AuthProvider({ children }) {
       } catch (error) {
         if (cancelled) return
         // 401: the stored token is expired or invalid. Anything else (network) keeps it.
-        if (error.status === 401) logout()
+        if (error.status === 401) expireSession()
         else setSessionError(error.message)
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [token, logout])
+  }, [token, expireSession])
 
   const login = useCallback(
     async (credentials) => {
@@ -82,12 +110,13 @@ export function AuthProvider({ children }) {
       // Derived, not stored: true from the first render with a token until /me answers.
       loading: token !== null && user === null && sessionError === '',
       sessionError,
+      sessionExpired,
       login,
       register,
       logout,
       takeFreshLogin,
     }),
-    [token, user, sessionError, login, register, logout, takeFreshLogin],
+    [token, user, sessionError, sessionExpired, login, register, logout, takeFreshLogin],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

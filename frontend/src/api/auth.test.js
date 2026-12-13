@@ -63,7 +63,7 @@ describe('auth API', () => {
 
     await expect(register({ name: 'Ann', email: 'a@b.com', password: 'short' })).rejects.toMatchObject({
       status: 422,
-      message: 'String should have at least 8 characters',
+      message: 'Password: String should have at least 8 characters',
     })
   })
 

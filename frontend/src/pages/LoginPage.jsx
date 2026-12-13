@@ -10,7 +10,7 @@ import { useFormValues } from '../hooks/useFormValues'
 import { validateLogin } from '../validation/authValidation'
 
 export default function LoginPage() {
-  const { login } = useAuth()
+  const { login, sessionExpired } = useAuth()
   const { submit, submitting, error } = useFormSubmit(login)
   const { values, handleChange } = useFormValues({ email: '', password: '' })
   const [fieldErrors, setFieldErrors] = useState({})
@@ -36,6 +36,11 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {sessionExpired && (
+          <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-300">
+            Your session has expired. Please log in again.
+          </p>
+        )}
         <FormError message={error} />
         <FormField id="email" name="email" type="email" label="Email" autoComplete="email"
           placeholder="you@example.com" autoFocus value={values.email} onChange={handleChange} error={fieldErrors.email} />
