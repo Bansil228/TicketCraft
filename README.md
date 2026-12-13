@@ -16,13 +16,14 @@ TicketCraft is a full-stack **event ticket booking system**. People register, br
 2. [Screenshots](#screenshots)
 3. [Project structure](#project-structure)
 4. [Setup and run locally](#setup-and-run-locally)
-5. [API reference](#api-reference)
-6. [Business rules](#business-rules)
-7. [Design decisions](#design-decisions)
-8. [Tests](#tests)
-9. [Development process (TDD)](#development-process-tdd)
-10. [My AI Usage](#my-ai-usage)
-11. [Known limitations](#known-limitations)
+5. [Deployment](#deployment)
+6. [API reference](#api-reference)
+7. [Business rules](#business-rules)
+8. [Design decisions](#design-decisions)
+9. [Tests](#tests)
+10. [Development process (TDD)](#development-process-tdd)
+11. [My AI Usage](#my-ai-usage)
+12. [Known limitations](#known-limitations)
 
 ## Features
 
@@ -169,6 +170,43 @@ Other scripts: `npm run build` (production build), `npm run lint`, `npm test`.
 1. Create an admin with the command above, log in at <http://localhost:5173/login> and open **Admin** to add a few events (the start time must be in the future).
 2. Register a normal user in a private window, browse, search and book tickets, then cancel one from **My bookings**.
 
+## Deployment
+
+The project is set up to run as three separate pieces: the database on **Neon** (or Supabase), the API on **Render**, and the frontend on **Vercel**. Nothing is hard-coded: every address and secret comes from environment variables (see `backend/.env.example` and `frontend/.env.example`).
+
+### 1. Database (Neon or Supabase)
+1. Create a PostgreSQL project and copy its connection string.
+2. Use it as it is. `postgres://` and `postgresql://` URLs are accepted, the psycopg driver is added automatically, and options such as `?sslmode=require` are kept. The tables are created on the API's first start.
+3. On Supabase use the **direct** or **session pooler** string, not the transaction pooler (port 6543).
+
+### 2. Backend (Render)
+1. Create a new **Blueprint** from this repository. Render reads [`render.yaml`](render.yaml), which runs the API from the `backend` folder with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+2. Set the variables Render asks for:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | The Neon / Supabase connection string |
+| `CORS_ORIGINS` | Your Vercel address, e.g. `https://ticketcraft.vercel.app` (no trailing slash; several allowed, comma-separated) |
+| `JWT_SECRET_KEY` | Generated automatically by Render |
+
+3. When it is live, `https://<your-service>.onrender.com/docs` shows the API documentation.
+4. **Create an admin** (a fresh database has none). Run the command from your own computer against the production database:
+
+```bash
+cd backend
+DATABASE_URL="<neon connection string>" JWT_SECRET_KEY=any python -m app.cli create-admin --email you@example.com --name "Admin"
+```
+
+On Windows PowerShell set the variables first: `$env:DATABASE_URL="<neon connection string>"; $env:JWT_SECRET_KEY="any"`.
+
+### 3. Frontend (Vercel)
+1. Import the repository and set the **Root Directory** to `frontend`. The framework (Vite), build command and output folder are detected automatically.
+2. Add one environment variable: `VITE_API_BASE_URL` = your Render address, e.g. `https://ticketcraft-api.onrender.com` (no trailing slash). It is baked in at build time, so redeploy after changing it.
+3. [`frontend/vercel.json`](frontend/vercel.json) sends every route to the app, so refreshing `/bookings` or `/admin` works.
+4. Copy the Vercel address into the backend's `CORS_ORIGINS` and redeploy the backend.
+
+> On Render's free plan the API sleeps when idle, so the first request after a quiet period can take 30 seconds or more.
+
 ## API reference
 
 All routes are under `/api`. Errors are returned as `{"detail": ...}`; validation errors (422) carry a list of problems.
@@ -214,7 +252,7 @@ All rules are enforced by the backend. The frontend repeats the checks only to g
 
 ## Tests
 
-The project has **268 backend tests (98% coverage)** and **205 frontend tests**, all passing. They run against real infrastructure: the backend suite uses the PostgreSQL `ticketcraft_test` database, and the frontend suite renders the whole app.
+The project has **278 backend tests (98% coverage)** and **211 frontend tests**, all passing. They run against real infrastructure: the backend suite uses the PostgreSQL `ticketcraft_test` database, and the frontend suite renders the whole app.
 
 ```bash
 cd backend  && python -m pytest -q --cov=app   # backend

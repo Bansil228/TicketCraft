@@ -43,13 +43,24 @@ function messageFromDetail(detail) {
 }
 
 /**
+ * Full address for an API path. In development the paths stay relative, because the Vite
+ * dev server proxies /api to the backend. In production the frontend and backend are on
+ * different hosts, so VITE_API_BASE_URL (set at build time) supplies the backend's address.
+ * It is read on every call so tests can change it.
+ */
+export function apiUrl(path) {
+  const base = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
+  return `${base}${path}`
+}
+
+/**
  * Sends a JSON request to the backend and returns the parsed JSON body
  * (null when the server answers 204 No Content). Pass `token` for protected endpoints.
  */
 export async function request(path, { method = 'GET', body, token } = {}) {
   let response
   try {
-    response = await fetch(path, {
+    response = await fetch(apiUrl(path), {
       method,
       headers: {
         'Content-Type': 'application/json',

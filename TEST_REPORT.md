@@ -4,12 +4,12 @@ Results of the full test suites at the time of submission (13 December 2026). Ba
 
 | Suite | Result | Coverage |
 |---|---|---|
-| Backend (`pytest`) | **268 passed**, 0 failed | **98%** (508 statements, 8 missed) |
-| Frontend (Vitest + React Testing Library) | **205 passed** (30 files), 0 failed | not measured (see below) |
+| Backend (`pytest`) | **278 passed**, 0 failed | **98%** (518 statements, 8 missed) |
+| Frontend (Vitest + React Testing Library) | **211 passed** (31 files), 0 failed | not measured (see below) |
 
 Both suites run against real infrastructure: the backend suite uses the real PostgreSQL `ticketcraft_test` database (each test is rolled back so tests never see each other's data), and the frontend suite renders the whole app and mocks only the API layer.
 
-## Backend: 268 passed, 98% coverage
+## Backend: 278 passed, 98% coverage
 
 ```bash
 cd backend
@@ -17,7 +17,7 @@ python -m pytest -q --cov=app --cov-report=term-missing
 ```
 
 ```
-268 passed in 15.91s
+278 passed in 18.77s
 
 Name                              Stmts   Miss  Cover   Missing
 ---------------------------------------------------------------
@@ -27,7 +27,7 @@ app\services\auth_service.py         37      1    97%   39
 app\services\event_service.py        85      2    98%   56, 168
 (all other modules)                                    100%
 ---------------------------------------------------------------
-TOTAL                               508      8    98%
+TOTAL                               518      8    98%
 ```
 
 | Area | Tests |
@@ -49,10 +49,11 @@ TOTAL                               508      8    98%
 | Models and constraints | 21 |
 | CLI and admin service | 11 + 7 |
 | Startup | 3 |
+| Deployment settings (database URL, CORS origins) | 10 |
 
 The few uncovered lines are the database session helper's cleanup lines and a couple of defensive branches in the services.
 
-## Frontend: 205 passed (30 files)
+## Frontend: 211 passed (31 files)
 
 ```bash
 cd frontend
@@ -60,8 +61,8 @@ npm test
 ```
 
 ```
- Test Files  30 passed (30)
-      Tests  205 passed (205)
+ Test Files  31 passed (31)
+      Tests  211 passed (211)
 ```
 
 | Area | Tests |
@@ -78,6 +79,7 @@ npm test
 | Helpers and hooks (formatting, dates, clock) | 14 |
 | App routing and guards | 9 |
 | Events/bookings/search API calls | 15 |
+| API base URL for deployment | 6 |
 | Logo | 1 |
 
 The date-filter tests build their times from local wall-clock values, so they give the same result in any timezone (also checked under `TZ=UTC` and `TZ=America/Los_Angeles`).
