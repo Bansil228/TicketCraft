@@ -2,6 +2,8 @@
 
 TicketCraft is a full-stack **event ticket booking system**. People register, browse upcoming events, search and filter them, book tickets and cancel bookings. Admins create, update and delete events and add seats.
 
+**Live demo:** <https://ticketcraft-001.vercel.app/> (see [Deployment](#deployment) for how it is hosted)
+
 
 | Layer | Stack |
 |---|---|
@@ -205,7 +207,6 @@ On Windows PowerShell set the variables first: `$env:DATABASE_URL="<neon connect
 3. [`frontend/vercel.json`](frontend/vercel.json) sends every route to the app, so refreshing `/bookings` or `/admin` works.
 4. Copy the Vercel address into the backend's `CORS_ORIGINS` and redeploy the backend.
 
-> On Render's free plan the API sleeps when idle, so the first request after a quiet period can take 30 seconds or more.
 
 ## API reference
 
