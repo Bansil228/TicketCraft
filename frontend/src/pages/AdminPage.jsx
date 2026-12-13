@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { createEvent, updateEvent } from '../api/events'
 import AddSeatsDialog from '../components/AddSeatsDialog'
+import Button from '../components/Button'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
+import EmptyState from '../components/EmptyState'
 import EventForm from '../components/EventForm'
 import FormError from '../components/FormError'
 import Modal from '../components/Modal'
@@ -33,22 +35,14 @@ export default function AdminPage() {
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Manage events</h1>
           <p className="mt-1 text-slate-500">Create events, update their details and manage seats.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setDialog({ type: 'create' })}
-          className="rounded-xl bg-gradient-to-r from-brand-600 to-purple-600 px-5 py-3 font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:from-brand-700 hover:to-purple-700"
-        >
+        <Button onClick={() => setDialog({ type: 'create' })} className="px-5">
           New event
-        </button>
+        </Button>
       </div>
 
       <FormError message={error} />
       {loading && <PageLoader label="Loading events…" />}
-      {events?.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
-          No events yet. Create the first one!
-        </p>
-      )}
+      {events?.length === 0 && <EmptyState>No events yet. Create the first one!</EmptyState>}
       {events?.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full min-w-[56rem] text-left text-sm">

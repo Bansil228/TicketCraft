@@ -6,15 +6,14 @@ import FormField from '../components/FormField'
 import SubmitButton from '../components/SubmitButton'
 import { useAuth } from '../context/AuthContext'
 import { useFormSubmit } from '../hooks/useFormSubmit'
+import { useFormValues } from '../hooks/useFormValues'
 import { validateLogin } from '../validation/authValidation'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const { submit, submitting, error } = useFormSubmit(login)
-  const [values, setValues] = useState({ email: '', password: '' })
+  const { values, handleChange } = useFormValues({ email: '', password: '' })
   const [fieldErrors, setFieldErrors] = useState({})
-
-  const handleChange = (event) => setValues({ ...values, [event.target.name]: event.target.value })
 
   function handleSubmit(event) {
     event.preventDefault()

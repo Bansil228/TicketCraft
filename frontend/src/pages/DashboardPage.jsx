@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState'
 import EventCard from '../components/EventCard'
 import FormError from '../components/FormError'
 import PageLoader from '../components/PageLoader'
@@ -14,11 +15,7 @@ export default function DashboardPage() {
 
       <FormError message={error} />
       {loading && <PageLoader label="Loading events…" />}
-      {events?.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
-          No upcoming events right now. Check back soon!
-        </p>
-      )}
+      {events?.length === 0 && <EmptyState>No upcoming events right now. Check back soon!</EmptyState>}
       {events?.length > 0 && (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useFormSubmit } from '../hooks/useFormSubmit'
-import { toLocalInputValue } from '../lib/format'
+import { useFormValues } from '../hooks/useFormValues'
+import { categoryLabel, toLocalInputValue } from '../lib/format'
 import { validateEvent } from '../validation/eventValidation'
 import FormError from './FormError'
+import Button from './Button'
 import FormField from './FormField'
 import SubmitButton from './SubmitButton'
 
@@ -40,10 +42,8 @@ function toPayload(values, isEditing) {
 export default function EventForm({ event, onSubmit, onCancel }) {
   const isEditing = Boolean(event)
   const { submit, submitting, error } = useFormSubmit(onSubmit)
-  const [values, setValues] = useState(() => toFormValues(event))
+  const { values, handleChange } = useFormValues(toFormValues(event))
   const [fieldErrors, setFieldErrors] = useState({})
-
-  const handleChange = (e) => setValues({ ...values, [e.target.name]: e.target.value })
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -63,25 +63,21 @@ export default function EventForm({ event, onSubmit, onCancel }) {
       <FormField id="category" label="Category" as="select" {...field('category')}>
         {CATEGORIES.map((category) => (
           <option key={category} value={category}>
-            {category.charAt(0).toUpperCase() + category.slice(1)}
+            {categoryLabel(category)}
           </option>
         ))}
       </FormField>
       <FormField id="starts_at" type="datetime-local" label="Date and time" {...field('starts_at')} />
       <div className={isEditing ? '' : 'grid gap-4 sm:grid-cols-2'}>
-        <FormField id="ticket_price" type="number" min="0" step="0.01" label="Ticket price" {...field('ticket_price')} />
+        <FormField id="ticket_price" type="number" min="0" step="0.01" label="Ticket price (₹)" {...field('ticket_price')} />
         {!isEditing && (
           <FormField id="seats_available" type="number" min="0" step="1" label="Seats available" {...field('seats_available')} />
         )}
       </div>
       <div className="grid grid-cols-2 gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
-        >
+        <Button variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
         <SubmitButton submitting={submitting} busyLabel="Saving…">
           {isEditing ? 'Save changes' : 'Create event'}
         </SubmitButton>

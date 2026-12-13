@@ -1,6 +1,7 @@
 import { deleteEvent } from '../api/events'
 import { useAuth } from '../context/AuthContext'
 import { useFormSubmit } from '../hooks/useFormSubmit'
+import Button from './Button'
 import FormError from './FormError'
 import Modal from './Modal'
 
@@ -20,17 +21,12 @@ export default function ConfirmDeleteDialog({ event, onDeleted, onClose }) {
           <strong>{event.name}</strong> will be removed permanently. This can't be undone.
         </p>
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-50">
+          <Button variant="secondary" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => submit()}
-            disabled={submitting}
-            className="rounded-xl bg-red-600 px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
-          >
+          </Button>
+          <Button variant="danger" onClick={() => submit()} disabled={submitting}>
             Delete
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

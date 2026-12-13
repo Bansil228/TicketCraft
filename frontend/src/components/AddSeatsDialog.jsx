@@ -3,6 +3,7 @@ import { addSeats } from '../api/events'
 import { useAuth } from '../context/AuthContext'
 import { useFormSubmit } from '../hooks/useFormSubmit'
 import { validateSeatsToAdd } from '../validation/eventValidation'
+import Button from './Button'
 import FormError from './FormError'
 import FormField from './FormField'
 import Modal from './Modal'
@@ -33,9 +34,9 @@ export default function AddSeatsDialog({ event, onAdded, onClose }) {
         <FormField id="seats" type="number" min="1" step="1" label="Seats to add" value={seats}
           onChange={(e) => setSeats(e.target.value)} error={fieldError} />
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-50">
+          <Button variant="secondary" onClick={onClose}>
             Cancel
-          </button>
+          </Button>
           <SubmitButton submitting={submitting} busyLabel="Adding…">
             Add seats
           </SubmitButton>
