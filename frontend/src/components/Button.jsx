@@ -1,8 +1,8 @@
 const VARIANTS = {
   primary:
-    'bg-gradient-to-r from-brand-600 to-purple-600 text-white shadow-lg shadow-brand-600/30 hover:from-brand-700 hover:to-purple-700 focus:ring-brand-100',
-  secondary: 'border border-slate-300 text-slate-700 hover:bg-slate-50 focus:ring-slate-100',
-  danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-100',
+    'bg-gold text-forest shadow-lg shadow-gold/20 hover:bg-gold-hover focus:ring-neon/30',
+  secondary: 'border border-neon/50 text-ink hover:border-neon hover:shadow-[0_0_14px_rgba(168,85,247,0.4)] focus:ring-neon/25',
+  danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500/25',
 }
 
 /** The one button style of the app: pick a variant, add layout classes through className. */

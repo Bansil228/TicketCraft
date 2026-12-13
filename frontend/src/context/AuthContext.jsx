@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as authApi from '../api/auth'
 
 export const TOKEN_STORAGE_KEY = 'ticketcraft.token'
@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY))
   const [user, setUser] = useState(null)
   const [sessionError, setSessionError] = useState('')
+  const freshLogin = useRef(null) // 'login' | 'register' until the greeting has been shown
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY)
@@ -48,7 +49,10 @@ export function AuthProvider({ children }) {
   }, [token, logout])
 
   const login = useCallback(
-    async (credentials) => saveToken(await authApi.login(credentials)),
+    async (credentials) => {
+      saveToken(await authApi.login(credentials))
+      freshLogin.current = 'login'
+    },
     [saveToken],
   )
 
@@ -57,9 +61,17 @@ export function AuthProvider({ children }) {
     async ({ name, email, password }) => {
       await authApi.register({ name, email, password })
       await login({ email, password })
+      freshLogin.current = 'register'
     },
     [login],
   )
+
+  // Returns how this session began ('login' or 'register') exactly once, then null.
+  const takeFreshLogin = useCallback(() => {
+    const kind = freshLogin.current
+    freshLogin.current = null
+    return kind
+  }, [])
 
   const value = useMemo(
     () => ({
@@ -73,8 +85,9 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      takeFreshLogin,
     }),
-    [token, user, sessionError, login, register, logout],
+    [token, user, sessionError, login, register, logout, takeFreshLogin],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

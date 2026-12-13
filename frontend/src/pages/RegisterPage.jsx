@@ -39,7 +39,7 @@ export default function RegisterPage() {
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormError message={error} />
-        <FormField id="name" name="name" label="Full name" autoComplete="name" placeholder="Ann Lee"
+        <FormField id="name" name="name" label="Full name" autoComplete="name" placeholder="Ann Lee" autoFocus
           value={values.name} onChange={handleChange} error={fieldErrors.name} />
         <FormField id="email" name="email" type="email" label="Email" autoComplete="email"
           placeholder="you@example.com" value={values.email} onChange={handleChange} error={fieldErrors.email} />

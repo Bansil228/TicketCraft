@@ -13,17 +13,17 @@ export default function FormField({ id, label, error, as: Control = 'input', chi
         id={id}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={`w-full rounded-xl border bg-white px-4 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-4 ${
+        className={`w-full rounded-xl border bg-forest px-4 py-2.5 text-ink shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-1 ${
           error
-            ? 'border-red-400 focus:ring-red-100'
-            : 'border-slate-300 focus:border-brand-500 focus:ring-brand-100'
+            ? 'border-red-400 focus:ring-red-400 focus:shadow-[0_0_14px_rgba(248,113,113,0.35)]'
+            : 'border-neon/40 hover:border-neon/70 focus:border-neon focus:ring-neon focus:shadow-[0_0_14px_rgba(168,85,247,0.4)]'
         }`}
         {...controlProps}
       >
         {children}
       </Control>
       {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-red-600">
+        <p id={errorId} className="mt-1.5 text-sm text-red-400">
           {error}
         </p>
       )}

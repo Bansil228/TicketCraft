@@ -16,8 +16,9 @@ export default function AddSeatsDialog({ event, onAdded, onClose }) {
   const [seats, setSeats] = useState('')
   const [fieldError, setFieldError] = useState('')
   const { submit, submitting, error } = useFormSubmit(async () => {
-    await addSeats(token, event.id, Number(seats))
-    onAdded()
+    const count = Number(seats)
+    await addSeats(token, event.id, count)
+    onAdded(count)
   })
 
   function handleSubmit(e) {
@@ -32,7 +33,7 @@ export default function AddSeatsDialog({ event, onAdded, onClose }) {
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormError message={error} />
         <p className="text-sm text-slate-500">Currently {event.seats_available} seats available.</p>
-        <FormField id="seats" type="number" min="1" step="1" label="Seats to add" value={seats}
+        <FormField id="seats" type="number" min="1" step="1" label="Seats to add" placeholder="e.g. 50" value={seats}
           onChange={(e) => setSeats(e.target.value)} error={fieldError} />
         <DialogActions>
           <Button variant="secondary" onClick={onClose}>

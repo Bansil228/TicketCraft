@@ -44,7 +44,7 @@ export default function EventFilters({ onSearch }) {
       onSubmit={handleSubmit}
       noValidate
       aria-label="Search events"
-      className="mb-8 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="mb-8 space-y-4 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <FormField id="filter-name" type="search" label="Event name" placeholder="Rock, jazz, summit…" {...field('name')} />

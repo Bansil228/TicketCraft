@@ -5,16 +5,19 @@ import CancelBookingDialog from '../components/CancelBookingDialog'
 import EmptyState from '../components/EmptyState'
 import FormError from '../components/FormError'
 import PageLoader from '../components/PageLoader'
+import { useToast } from '../context/ToastContext'
 import { useBookings } from '../hooks/useBookings'
 
 /** The logged-in user's bookings, with a Cancel action where it is still allowed. */
 export default function MyBookingsPage() {
   const { bookings, error, loading, reload } = useBookings()
+  const { notify } = useToast()
   const [cancelling, setCancelling] = useState(null) // the booking whose dialog is open
 
   // After a cancellation: close the dialog and refetch, since the seats and status changed.
   const handleCancelled = () => {
     setCancelling(null)
+    notify('Booking cancelled')
     reload()
   }
 
@@ -24,7 +27,7 @@ export default function MyBookingsPage() {
       <p className="mt-1 mb-8 text-slate-500">Your tickets, newest first.</p>
 
       <FormError message={error} />
-      {loading && <PageLoader label="Loading bookings…" />}
+      {loading && <PageLoader label="Loading bookings…" skeleton="rows" />}
       {bookings?.length === 0 && (
         <EmptyState>
           You have no bookings yet.{' '}

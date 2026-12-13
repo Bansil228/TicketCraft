@@ -28,13 +28,26 @@ export default function DashboardPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Upcoming events</h1>
-      <p className="mt-1 mb-8 text-slate-500">Find something great and book your tickets.</p>
+      <section className="animate-fade-up relative mb-8 overflow-hidden rounded-3xl border border-neon/40 bg-gradient-to-br from-forest via-[#0f2b1d] to-surface px-6 py-10 text-white shadow-[0_0_40px_rgba(168,85,247,0.2)] sm:px-10 sm:py-14">
+        {/* Decorative glows and floating tickets, hidden from assistive tech. */}
+        <div aria-hidden="true" className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gold/15 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-neon/20 blur-3xl" />
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={{ '--tilt': '12deg' }} className="animate-float absolute right-8 top-6 hidden h-20 w-32 text-gold/15 sm:block" fill="currentColor">
+          <path d="M4 6h56v10a4 4 0 0 0 0 8v10H4V24a4 4 0 0 0 0-8z" />
+        </svg>
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={{ '--tilt': '-8deg' }} className="animate-float absolute bottom-6 right-32 hidden h-14 w-24 text-neon/30 [animation-delay:1.5s] md:block" fill="currentColor">
+          <path d="M4 6h56v10a4 4 0 0 0 0 8v10H4V24a4 4 0 0 0 0-8z" />
+        </svg>
+        <div className="relative max-w-xl">
+          <h1 className="text-shine text-4xl font-extrabold tracking-tight sm:text-5xl">Upcoming events</h1>
+          <p className="mt-3 text-lg text-sage">Find something great and book your tickets.</p>
+        </div>
+      </section>
 
       {notice && (
-        <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-800">
+        <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-5 py-4 text-emerald-200">
           <p className="font-medium">{notice}</p>
-          <Link to="/bookings" className="font-semibold text-emerald-700 underline">
+          <Link to="/bookings" className="font-semibold text-emerald-300 underline">
             View my bookings
           </Link>
         </div>
@@ -43,7 +56,7 @@ export default function DashboardPage() {
       <EventFilters onSearch={setFilters} />
 
       <FormError message={error} />
-      {loading && <PageLoader label="Loading events…" />}
+      {loading && <PageLoader label="Loading events…" skeleton="cards" />}
       {events?.length === 0 && (
         <EmptyState>
           {isSearching

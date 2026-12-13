@@ -9,21 +9,24 @@ import FormError from '../components/FormError'
 import Modal from '../components/Modal'
 import PageLoader from '../components/PageLoader'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { useEvents } from '../hooks/useEvents'
-import { categoryLabel, formatDateTime, formatPrice } from '../lib/format'
+import { categoryLabel, formatDateTime, formatPrice, plural } from '../lib/format'
 
 const actionButton = 'rounded-lg px-2.5 py-1.5 text-sm font-semibold transition'
 
 /** Admin console: every event with create, edit, delete and add-seats actions. */
 export default function AdminPage() {
   const { token } = useAuth()
+  const { notify } = useToast()
   const { events, error, loading, reload } = useEvents()
   // The open dialog: { type: 'create' | 'edit' | 'delete' | 'seats', event? }, or null.
   const [dialog, setDialog] = useState(null)
 
   const close = () => setDialog(null)
-  // After any successful change: close the dialog and refetch so the table shows the truth.
-  const finish = () => {
+  // After any successful change: confirm it, close the dialog and refetch so the table shows the truth.
+  const finish = (message) => {
+    notify(message)
     close()
     reload()
   }
@@ -41,10 +44,10 @@ export default function AdminPage() {
       </div>
 
       <FormError message={error} />
-      {loading && <PageLoader label="Loading events…" />}
+      {loading && <PageLoader label="Loading events…" skeleton="rows" />}
       {events?.length === 0 && <EmptyState>No events yet. Create the first one!</EmptyState>}
       {events?.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-surface shadow-sm">
           <table className="w-full min-w-[56rem] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -55,7 +58,7 @@ export default function AdminPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neon/15">
               {events.map((event) => (
                 <tr key={event.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-mono text-xs text-slate-500">{event.event_code}</td>
@@ -69,10 +72,10 @@ export default function AdminPage() {
                     <button type="button" aria-label={`Edit ${event.name}`} onClick={() => setDialog({ type: 'edit', event })} className={`${actionButton} text-brand-600 hover:bg-brand-50`}>
                       Edit
                     </button>
-                    <button type="button" aria-label={`Add seats to ${event.name}`} onClick={() => setDialog({ type: 'seats', event })} className={`${actionButton} text-emerald-600 hover:bg-emerald-50`}>
+                    <button type="button" aria-label={`Add seats to ${event.name}`} onClick={() => setDialog({ type: 'seats', event })} className={`${actionButton} text-emerald-400 hover:bg-emerald-400/10`}>
                       + Seats
                     </button>
-                    <button type="button" aria-label={`Delete ${event.name}`} onClick={() => setDialog({ type: 'delete', event })} className={`${actionButton} text-red-600 hover:bg-red-50`}>
+                    <button type="button" aria-label={`Delete ${event.name}`} onClick={() => setDialog({ type: 'delete', event })} className={`${actionButton} text-red-400 hover:bg-red-500/100/10`}>
                       Delete
                     </button>
                   </td>
@@ -85,16 +88,16 @@ export default function AdminPage() {
 
       {dialog?.type === 'create' && (
         <Modal title="New event" onClose={close}>
-          <EventForm onCancel={close} onSubmit={async (payload) => { await createEvent(token, payload); finish() }} />
+          <EventForm onCancel={close} onSubmit={async (payload) => { const created = await createEvent(token, payload); finish(`${created?.name ?? payload.name} was created`) }} />
         </Modal>
       )}
       {dialog?.type === 'edit' && (
         <Modal title="Edit event" onClose={close}>
-          <EventForm event={dialog.event} onCancel={close} onSubmit={async (payload) => { await updateEvent(token, dialog.event.id, payload); finish() }} />
+          <EventForm event={dialog.event} onCancel={close} onSubmit={async (payload) => { await updateEvent(token, dialog.event.id, payload); finish(`${payload.name} was updated`) }} />
         </Modal>
       )}
-      {dialog?.type === 'delete' && <ConfirmDeleteDialog event={dialog.event} onDeleted={finish} onClose={close} />}
-      {dialog?.type === 'seats' && <AddSeatsDialog event={dialog.event} onAdded={finish} onClose={close} />}
+      {dialog?.type === 'delete' && <ConfirmDeleteDialog event={dialog.event} onDeleted={() => finish(`${dialog.event.name} was deleted`)} onClose={close} />}
+      {dialog?.type === 'seats' && <AddSeatsDialog event={dialog.event} onAdded={(count) => finish(`Added ${plural(count, 'seat')} to ${dialog.event.name}`)} onClose={close} />}
     </>
   )
 }

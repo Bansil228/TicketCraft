@@ -38,7 +38,7 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormError message={error} />
         <FormField id="email" name="email" type="email" label="Email" autoComplete="email"
-          placeholder="you@example.com" value={values.email} onChange={handleChange} error={fieldErrors.email} />
+          placeholder="you@example.com" autoFocus value={values.email} onChange={handleChange} error={fieldErrors.email} />
         <FormField id="password" name="password" type="password" label="Password" autoComplete="current-password"
           placeholder="Your password" value={values.password} onChange={handleChange} error={fieldErrors.password} />
         <SubmitButton submitting={submitting} busyLabel="Logging in…">
