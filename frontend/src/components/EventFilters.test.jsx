@@ -125,3 +125,48 @@ describe('EventFilters', () => {
     expect(onSearch).toHaveBeenCalledWith({})
   })
 })
+
+describe('EventFilters on small screens', () => {
+  // The panel is collapsed behind a "Filters" button on phones so the events are visible
+  // straight away (on large screens it is a sidebar and the button is hidden by CSS).
+  // The fields always stay in the document, so every other test can use them directly.
+  it('starts collapsed, with a button that says so', () => {
+    render(<EventFilters onSearch={() => {}} />)
+
+    const toggle = screen.getByRole('button', { name: /^filters$/i })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens and closes the panel with the button', async () => {
+    const user = userEvent.setup()
+    render(<EventFilters onSearch={() => {}} />)
+    const toggle = screen.getByRole('button', { name: /^filters$/i })
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('points the button at the panel it controls', () => {
+    render(<EventFilters onSearch={() => {}} />)
+    const toggle = screen.getByRole('button', { name: /^filters$/i })
+
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'))
+    expect(panel).not.toBeNull()
+    expect(panel).toContainElement(screen.getByLabelText(/event name/i))
+  })
+
+  it('reopens by itself when a search has a mistake, so the error is visible', async () => {
+    const user = userEvent.setup()
+    render(<EventFilters onSearch={() => {}} />)
+    const toggle = screen.getByRole('button', { name: /^filters$/i })
+
+    await user.type(screen.getByLabelText(/min price/i), '500')
+    await user.type(screen.getByLabelText(/max price/i), '50')
+    await user.click(screen.getByRole('button', { name: /^search$/i }))
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+})

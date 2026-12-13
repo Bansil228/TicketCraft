@@ -28,7 +28,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <section className="animate-fade-up relative mb-8 overflow-hidden rounded-3xl border border-neon/40 bg-gradient-to-br from-forest via-[#0f2b1d] to-surface px-6 py-10 text-white shadow-[0_0_40px_rgba(168,85,247,0.2)] sm:px-10 sm:py-14">
+      <section className="animate-fade-up relative mb-6 overflow-hidden rounded-2xl border border-neon/40 bg-gradient-to-br from-forest via-[#0f2b1d] to-surface px-5 py-4 text-white shadow-[0_0_30px_rgba(168,85,247,0.2)] sm:rounded-3xl sm:px-8 sm:py-6">
         {/* Decorative glows and floating tickets, hidden from assistive tech. */}
         <div aria-hidden="true" className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gold/15 blur-3xl" />
         <div aria-hidden="true" className="absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-neon/20 blur-3xl" />
@@ -39,8 +39,8 @@ export default function DashboardPage() {
           <path d="M4 6h56v10a4 4 0 0 0 0 8v10H4V24a4 4 0 0 0 0-8z" />
         </svg>
         <div className="relative max-w-xl">
-          <h1 className="text-shine text-4xl font-extrabold tracking-tight sm:text-5xl">Upcoming events</h1>
-          <p className="mt-3 text-lg text-sage">Find something great and book your tickets.</p>
+          <h1 className="text-shine text-2xl font-extrabold tracking-tight sm:text-4xl">Upcoming events</h1>
+          <p className="mt-1 text-sm text-sage sm:text-base">Find something great and book your tickets.</p>
         </div>
       </section>
 
@@ -53,31 +53,32 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <EventFilters onSearch={setFilters} />
-
-      <FormError message={error} />
-      {loading && <PageLoader label="Loading events…" skeleton="cards" />}
-      {events?.length === 0 && (
-        <EmptyState>
-          {isSearching
-            ? 'No events match your search. Try changing or clearing the filters.'
-            : 'No upcoming events right now. Check back soon!'}
-        </EmptyState>
-      )}
-      {events?.length > 0 && (
-        <>
-          {isSearching && (
-            <p className="mb-4 text-sm font-medium text-slate-500">
-              {plural(events.length, 'event')} found
-            </p>
+      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <EventFilters onSearch={setFilters} />
+        <div>
+          <FormError message={error} />
+          {loading && <PageLoader label="Loading events…" skeleton="cards" />}
+          {events?.length === 0 && (
+            <EmptyState>
+              {isSearching
+                ? 'No events match your search. Try changing or clearing the filters.'
+                : 'No upcoming events right now. Check back soon!'}
+            </EmptyState>
           )}
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {events.map((event) => (
-              <EventCard key={event.id} event={event} now={now} onBook={setBookingEvent} />
-            ))}
-          </div>
-        </>
-      )}
+          {events?.length > 0 && (
+            <>
+              {isSearching && (
+                <p className="mb-4 text-sm font-medium text-slate-500">{plural(events.length, 'event')} found</p>
+              )}
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {events.map((event) => (
+                  <EventCard key={event.id} event={event} now={now} onBook={setBookingEvent} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
       {bookingEvent && (
         <BookingDialog event={bookingEvent} onBooked={handleBooked} onClose={() => setBookingEvent(null)} />

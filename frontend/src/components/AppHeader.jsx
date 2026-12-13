@@ -22,7 +22,7 @@ export default function AppHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-neon/30 bg-surface/80 shadow-[0_1px_18px_rgba(168,85,247,0.15)] backdrop-blur-md">
       <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-neon to-transparent shadow-[0_0_8px_#a855f7]" />
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link to="/" aria-label="TicketCraft home">
           <Logo />
         </Link>
